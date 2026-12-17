@@ -80,7 +80,8 @@ ROOT_FILES = (
 )
 
 # 文档目录
-DOC_FILES = ("docs/需求说明书.md", "docs/开发记录.md", "docs/交付说明-V1.2.docx")
+DOC_FILES = ("docs/需求说明书.md", "docs/开发记录.md", "docs/交付说明-V1.2.docx",
+             "docs/README-换脸核心包.md")
 
 # --public 额外剔除的产物图（outputs/ 下的文件名）：含真人实拍画面（人脸 / 房间摄像头画面），
 # 2026-12-17 上 GitHub（public 仓库）时按 paul 的选择剔除（"公开版剔除实拍图"）。

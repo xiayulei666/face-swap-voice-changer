@@ -1,7 +1,32 @@
-# live-faceswap
+# 变脸变声 · face-swap-voice-changer
 
-本地直播换脸（+ 变声遥控）实时管线：Windows + NVIDIA GPU，Web 控制台一键操作，
-虚拟摄像头（OBS Virtual Camera）输出，可接本地 RVC v2 变声服务。
+本地直播 **换脸 + 变声** 整合实时管线：Windows + NVIDIA GPU，一个 Web 控制台（`http://127.0.0.1:13008/`）一键操作。
+换脸画面走 **OBS Virtual Camera**，变声声音走 **Voicemeeter** 虚拟麦克风（B1 母线），唇音对齐延迟 100–3000 ms 可调。
+
+> ## 由两个核心包仓库有机合并而成
+>
+> | 部分 | 核心包仓库（各自可单独用） | 提供什么 |
+> |---|---|---|
+> | **脸** | [live-faceswap-core](https://github.com/xiayulei666/live-faceswap-core) | 实时换脸管线（YuNet 检测 → ArcFace → inswapper/hyperswap → GFPGAN 增强 → 贴回）· 虚拟摄像头推流/回路 · Web 控制台 · 模型清单 `requirement.md` |
+> | **声** | [rvc-voice-changer](https://github.com/xiayulei666/rvc-voice-changer) | 本地 RVC v2 实时变声服务（HTTP API + Web 控制台，14101）· 命令行实时变声器 · 音色热切换 / 变调 / 前端降噪 / 文件变声 |
+>
+> **合并方式**（不是把两套工具并排摆着，而是接成同一条直播链路）：
+>
+> ```
+> 摄像头/视频源 ─► 换脸管线 faceswap.py (MJPEG :13005) ─► vcam_pusher ─► OBS Virtual Camera ─► 直播/聊天软件【画面】
+> 麦克风         ─► rvc-voice-changer 服务 (HTTP :14101) ─► Voicemeeter Input ─► Out B1 ─► 聊天软件的麦克风【声音】
+>                         ▲                                              ▲
+>                         └────── 统一 Web 控制台 :13008 一起启停/遥控 ──┘（选源脸 · 预览 · 音色/变调/降噪 · 噪声门 · 唇音对齐）
+> ```
+>
+> - 本仓库的控制台（`scripts/webui.py`）第三栏通过 `scripts/voice_control.py` + `scripts/voice_rvc.py` 遥控变声服务：
+>   启停、换音色、变调、索引比例、噪声门限、降噪档位、监听原声/变声后；
+> - 唇音对齐：换脸管线延迟实测 47–151 ms（见下表），控制台里设 100–3000 ms 的
+>   延迟补偿，让「脸」和「声」在直播里对得上；
+> - 两边都能**独立运行**：只想要脸 → 用 [live-faceswap-core](https://github.com/xiayulei666/live-faceswap-core)；
+>   只想要声 → 用 [rvc-voice-changer](https://github.com/xiayulei666/rvc-voice-changer)；
+>   没装变声服务时本仓库的变声栏显示「不可用」，换脸完全不受影响。
+> - 本仓库 = 两者的**整合版**：同一个控制台、同一套启停/看门狗、同一份版本节奏（换脸 V1.x 的界面/参数 + 变声 V1.0 的服务对接）。
 
 ![控制台 - 深色主题](docs/screenshots/console_dark.png)
 
@@ -43,7 +68,7 @@ Web 控制台 `scripts/webui.py`（默认 `http://127.0.0.1:13008/`）负责启�
 - **画质增强**：GFPGAN 1.4，可走 TensorRT EP（与 CUDA EP 输出一致）
 - **虚拟摄像头**：`pyvirtualcam` 写 OBS Virtual Camera；也能直接用 OBS「浏览器源」连 MJPEG 流
 - **Web 控制台**：三栏各自独立滚动 · 深 / 浅色主题切换 · 源脸选择 / 上传 / 删除 · 换脸 ↔ 直通 · 预览区（管线输出 / 设备回路，可拖拽缩放）· 翻转三档 · 采集分辨率档位（640×480 / 1280×720 / 1920×1080 / 2560×1440）· 唇音对齐延迟（100–3000 ms）· 运行日志
-- **变声对接（可选）**：另一项目「本地 RVC v2 变声服务」（HTTP 14101）+ Voicemeeter 的遥控界面（启停 / 音色 / 变调 / 相似度 / 噪声门限 / 监听原声与变声后）；**没装变声项目时换脸完全不受影响**
+- **变声对接（可选）**：另一仓库 [rvc-voice-changer](https://github.com/xiayulei666/rvc-voice-changer)（本地 RVC v2 变声服务，HTTP 14101）+ Voicemeeter 的遥控界面（启停 / 音色 / 变调 / 相似度 / 噪声门限 / 监听原声与变声后）；**没装变声服务时换脸完全不受影响**
 - **自检与验收脚本**：环境/模型自检、ArcFace 余弦身份迁移判定、产物级验收、延迟探针、帧率基准、A/B 对比
 
 ### 实测数据
@@ -66,7 +91,7 @@ Web 控制台 `scripts/webui.py`（默认 `http://127.0.0.1:13008/`）负责启�
 
 **系统要求**：Windows 10 / 11 x64 · NVIDIA 显卡（显存 ≥ 8 GB，推荐 16 GB）· Python 3.12 x64 · 一个虚拟摄像头驱动（装 OBS Studio 即带 OBS Virtual Camera）· ffmpeg（可选，设备回路预览用）。
 
-1. **取代码**：下载 Releases 里的 `live-faceswap-core_*.zip` 解压（路径别带中文和空格），或者直接 `git clone` 这个仓库（内容一致）。
+1. **取代码**：下载 Releases 里的 `face-swap-voice-changer_*.zip` 解压（路径别带中文和空格），或者直接 `git clone` 这个仓库（内容一致）。变声那一半另外从 [rvc-voice-changer](https://github.com/xiayulei666/rvc-voice-changer) 取（见下文「变声」节）。
 2. **放模型**：核心包**不含模型**，按 [requirement.md](requirement.md) 下载 3 个必装模型（+ 2 个推荐）放进 `models\`。
 3. **装依赖**（建 venv → CUDA 版 torch → 其余依赖 → 自检，一条命令）：
 
@@ -109,7 +134,7 @@ Web 控制台 `scripts/webui.py`（默认 `http://127.0.0.1:13008/`）负责启�
 │   └── test_*.py · bench_*.py · ab_*.py · diag_*.py   回归测试、基准、A/B、排查脚本
 ├── assets/                源脸素材（合成人像）、OBS 浏览器源页面、参考音频
 ├── outputs/               实验报告（JSON / TXT）与结论图
-├── docs/                  需求说明书 / 开发记录 / 包说明
+├── docs/                  需求说明书 / 开发记录 / 包说明 / README-换脸核心包.md（换脸核心包仓库首页源文）
 └── models/                ← 不在仓库里（按 requirement.md 自己放）
 ```
 
@@ -123,12 +148,21 @@ Web 控制台 `scripts/webui.py`（默认 `http://127.0.0.1:13008/`）负责启�
 | [docs/开发记录.md](docs/开发记录.md) | 开发记录（长）：跑法、踩坑表、输入契约、画质 A/B、帧率账目、每轮修复的证据与「还没验证的假设」 |
 | [docs/介绍-核心包.md](docs/介绍-核心包.md) | 核心包内容清单、版本变更（V1.0 → V1.5）、还原方法 |
 | [docs/介绍-全量包.md](docs/介绍-全量包.md) | 全量包（内含 4 GB 模型与录像产物）的说明 |
+| [docs/README-换脸核心包.md](docs/README-换脸核心包.md) | 换脸核心包仓库 [live-faceswap-core](https://github.com/xiayulei666/live-faceswap-core) 的首页源文（正文相同，开头换成核心包定位、变声栏标为可选联动） |
 
-## 变声（可选，外部项目）
+## 变声（另一半：rvc-voice-changer）
 
-变声本体**不在本仓库**：是另一套本地 RVC v2 服务（HTTP 14101）加 **Voicemeeter**（虚拟声卡，B1 母线）。
-本仓库的 `webui.py` 第三栏只是它的遥控界面；装好 Voicemeeter 并在聊天/直播软件里把**麦克风**选成 `Voicemeeter Out B1` 才听得到变声后的声音。
-没装变声项目时页面会显示「变声不可用」，换脸功能不受影响。
+变声本体在独立仓库 **[rvc-voice-changer](https://github.com/xiayulei666/rvc-voice-changer)**：本地 RVC v2 实时变声核心包
+（HTTP API + Web 控制台 14101 + 命令行实时变声器；音色热切换 / 变调 / 前端降噪 / 文件变声，模型清单与一键安装脚本都在那个仓库里）。
+
+本仓库的 `webui.py` 第三栏通过 `scripts/voice_control.py` + `scripts/voice_rvc.py` 遥控它：
+启停服务、换音色、变调、索引比例、噪声门限、降噪档位、监听原声 / 变声后。
+声音还要经过 **Voicemeeter**（虚拟声卡，B1 母线）送给聊天 / 直播软件——把它的**麦克风**选成 `Voicemeeter Out B1` 才听得到变声后的声音。
+
+- **怎么接上**：按 rvc-voice-changer 的 [requirement.md](https://github.com/xiayulei666/rvc-voice-changer/blob/main/requirement.md) 放好模型、
+  跑一次它的 `install_env.bat`，再双击它的 `启动变声服务.bat`（14101 起来后本控制台自动连上，状态灯变为可用）。
+- **没装变声服务时**：第三栏显示「不可用 / 未连接」，换脸管线与控制台其它功能完全不受影响。
+- **只想要脸**：直接用换脸核心包 [live-faceswap-core](https://github.com/xiayulei666/live-faceswap-core)（换脸部分与本仓库完全相同；变声栏在那边同样保留为可选联动）。
 
 ## 合规与授权（必读）
 
