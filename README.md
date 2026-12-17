@@ -25,7 +25,7 @@
 >   延迟补偿，让「脸」和「声」在直播里对得上；
 > - 两边都能**独立运行**：只想要脸 → 用 [live-faceswap-core](https://github.com/xiayulei666/live-faceswap-core)；
 >   只想要声 → 用 [rvc-voice-changer](https://github.com/xiayulei666/rvc-voice-changer)；
->   没装变声服务时本仓库的变声栏显示「不可用」，换脸完全不受影响。
+>   没装变声服务时第三栏状态显示「变声：未运行（变声服务没起来）」，换脸完全不受影响。
 > - 本仓库 = 两者的**整合版**：同一个控制台、同一套启停/看门狗、同一份版本节奏（换脸 V1.x 的界面/参数 + 变声 V1.0 的服务对接）。
 
 ![控制台 - 深色主题](docs/screenshots/console_dark.png)
@@ -161,7 +161,7 @@ Web 控制台 `scripts/webui.py`（默认 `http://127.0.0.1:13008/`）负责启�
 
 - **怎么接上**：按 rvc-voice-changer 的 [requirement.md](https://github.com/xiayulei666/rvc-voice-changer/blob/main/requirement.md) 放好模型、
   跑一次它的 `install_env.bat`，再双击它的 `启动变声服务.bat`（14101 起来后本控制台自动连上，状态灯变为可用）。
-- **没装变声服务时**：第三栏显示「不可用 / 未连接」，换脸管线与控制台其它功能完全不受影响。
+- **没装变声服务时**：第三栏状态显示「变声：未运行（变声服务没起来）」（点启动会提示找不到变声服务），换脸管线与控制台其它功能完全不受影响。
 - **只想要脸**：直接用换脸核心包 [live-faceswap-core](https://github.com/xiayulei666/live-faceswap-core)（换脸部分与本仓库完全相同；变声栏在那边同样保留为可选联动）。
 
 ## 合规与授权（必读）
